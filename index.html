@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Natif Body - Questionnaire de Satisfaction</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-bounce {
+            animation: bounce 1s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <script>
+        // URL Google Apps Script
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzaSZe4zd2LtdBGwIfCLQBGfo6tFJfb5GAMwJ0iI2PRHqE_kvFUNcVv_K4uVWRL32NLmg/exec';
+
+        const state = {
+            step: 0,
+            submitted: false,
+            isSubmitting: false,
+            formData: {
+                duree: '',
+                frequence: '',
+                activites: [],
+                proprete: 3,
+                accueil: 3,
+                materiel: 3,
+                variete: 3,
+                appreciation: '',
+                amelioration: '',
+                recommandation: 5,
+                identite: '',
+                nom: '',
+                prenom: '',
+                telephone: '',
+                email: ''
+            }
+        };
+
+        const totalSteps = 11;
+
+        function canProceed() {
+            switch(state.step) {
+                case 0: return state.formData.duree !== '';
+                case 1: return state.formData.frequence !== '';
+                case 2: return state.formData.activites.length > 0;
+                case 3: return true;
+                case 4: return true;
+                case 5: return true;
+                case 6: return true;
+                case 7: return true; // Optional
+                case 8: return true; // Optional
+                case 9: return true;
+                case 10: 
+                    if (state.formData.identite === 'anonyme') return true;
+                    if (state.formData.identite === 'coordonnees') {
+                        return state.formData.nom.trim() !== '' && 
+                               state.formData.prenom.trim() !== '' && 
+                               state.formData.email.trim() !== '';
+                    }
+                    return false;
+                default: return true;
+            }
+        }
+
+        function updateFormData(field, value) {
+            state.formData[field] = value;
+            render();
+        }
+
+        function toggleActivity(value) {
+            const activities = state.formData.activites;
+            if (activities.includes(value)) {
+                state.formData.activites = activities.filter(v => v !== value);
+            } else {
+                state.formData.activites = [...activities, value];
+            }
+            render();
+        }
+
+        function nextStep() {
+            if (state.step < totalSteps - 1 && canProceed()) {
+                state.step++;
+                render();
+            }
+        }
+
+        function prevStep() {
+            if (state.step > 0) {
+                state.step--;
+                render();
+            }
+        }
+
+        function createConfetti(color) {
+            const confetti = document.createElement('div');
+            confetti.style.position = 'fixed';
+            confetti.style.width = '10px';
+            confetti.style.height = '10px';
+            confetti.style.backgroundColor = color;
+            confetti.style.left = Math.random() * window.innerWidth + 'px';
+            confetti.style.top = '-10px';
+            confetti.style.opacity = '1';
+            confetti.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+            confetti.style.transition = 'all 2s ease-out';
+            confetti.style.zIndex = '9999';
+            confetti.style.borderRadius = '50%';
+            document.body.appendChild(confetti);
+            
+            setTimeout(() => {
+                confetti.style.top = window.innerHeight + 'px';
+                confetti.style.opacity = '0';
+            }, 50);
+            
+            setTimeout(() => {
+                confetti.remove();
+            }, 2050);
+        }
+
+        async function handleSubmit() {
+            if (!canProceed()) return;
+            
+            state.isSubmitting = true;
+            render();
+            
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        ...state.formData,
+                        activites: state.formData.activites.join(', '),
+                        timestamp: new Date().toISOString()
+                    })
+                });
+                
+                state.submitted = true;
+                render();
+                
+                setTimeout(() => {
+                    const colors = ['#DC1F26', '#A01419', '#E63946', '#F72C30', '#ff9ff3'];
+                    for (let i = 0; i < 50; i++) {
+                        createConfetti(colors[Math.floor(Math.random() * colors.length)]);
+                    }
+                }, 100);
+            } catch (error) {
+                console.error('Erreur:', error);
+                state.submitted = true;
+                render();
+                setTimeout(() => {
+                    const colors = ['#DC1F26', '#A01419', '#E63946', '#F72C30', '#ff9ff3'];
+                    for (let i = 0; i < 50; i++) {
+                        createConfetti(colors[Math.floor(Math.random() * colors.length)]);
+                    }
+                }, 100);
+            } finally {
+                state.isSubmitting = false;
+            }
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            
+            if (state.submitted) {
+                app.innerHTML = `
+                    <div class="min-h-screen bg-gradient-to-br from-red-600 via-red-700 to-red-900 flex items-center justify-center p-4">
+                        <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center">
+                            <svg class="w-20 h-20 text-green-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <h2 class="text-3xl font-bold text-gray-800 mb-4">
+                                Merci beaucoup ! 🔥
+                            </h2>
+                            <p class="text-gray-600 text-lg mb-4">
+                                Votre avis compte énormément pour nous. Nous allons tout mettre en œuvre pour rendre Natif Body encore meilleur !
+                            </p>
+                            <div class="bg-gradient-to-r from-red-100 to-red-200 rounded-xl p-4 mb-6">
+                                <p class="text-sm text-gray-700">
+                                    💪 Continuez à vous dépasser à la salle !
+                                </p>
+                            </div>
+                            <div class="text-6xl animate-bounce">🏋️</div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const progressPercent = ((state.step + 1) / totalSteps) * 100;
+            
+            app.innerHTML = `
+                <div class="min-h-screen bg-gradient-to-br from-red-600 via-red-700 to-red-900 flex items-center justify-center p-4">
+                    <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-2xl w-full">
+                        <!-- Header -->
+                        <div class="text-center mb-8">
+                            <div class="flex items-center justify-center gap-3 mb-4">
+                                <div class="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center text-white font-bold text-2xl shadow-lg">
+                                    NB
+                                </div>
+                                <h1 class="text-3xl font-bold bg-gradient-to-r from-red-600 to-red-800 bg-clip-text text-transparent">
+                                    Natif Body
+                                </h1>
+                            </div>
+                            <p class="text-gray-600">
+                                Votre avis en quelques minutes ⏱️
+                            </p>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="mb-8">
+                            <div class="flex justify-between text-sm text-gray-600 mb-2">
+                                <span>Question ${state.step + 1}/${totalSteps}</span>
+                                <span>${Math.round(progressPercent)}%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                                <div class="bg-gradient-to-r from-red-600 to-red-800 h-full rounded-full transition-all duration-300" style="width: ${progressPercent}%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Questions -->
+                        <div class="min-h-64" id="question-content"></div>
+
+                        <!-- Navigation -->
+                        <div class="flex gap-4 mt-8" id="navigation"></div>
+                    </div>
+                </div>
+            `;
+
+            renderQuestion();
+            renderNavigation();
+        }
+
+        function renderQuestion() {
+            const content = document.getElementById('question-content');
+            const step = state.step;
+
+            if (step === 0) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">
+                            ⏰ Depuis combien de temps faites-vous partie de l'aventure Natif Body ?
+                        </h3>
+                        <div class="space-y-3">
+                            ${['Moins de 3 mois', 'Entre 3 et 6 mois', 'Entre 6 mois et 1 an', 'Plus d\'un an'].map(option => `
+                                <button onclick="updateFormData('duree', '${option}'); setTimeout(nextStep, 200)" class="w-full p-4 rounded-xl text-left font-semibold transition-all transform hover:scale-105 ${state.formData.duree === option ? 'bg-gradient-to-r from-red-600 to-red-800 text-white shadow-lg' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">
+                                    ${option}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (step === 1) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">
+                            💪 À quelle fréquence venez-vous vous entraîner ?
+                        </h3>
+                        <div class="space-y-3">
+                            ${['1 à 2 fois par semaine', '3 à 4 fois par semaine', '5 fois ou plus par semaine', 'Occasionnellement'].map(option => `
+                                <button onclick="updateFormData('frequence', '${option}'); setTimeout(nextStep, 200)" class="w-full p-4 rounded-xl text-left font-semibold transition-all transform hover:scale-105 ${state.formData.frequence === option ? 'bg-gradient-to-r from-red-600 to-red-800 text-white shadow-lg' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">
+                                    ${option}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (step === 2) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">
+                            🏋️ Quelles activités pratiquez-vous le plus souvent ?
+                        </h3>
+                        <p class="text-gray-600 text-center mb-4 text-sm">(Plusieurs choix possibles)</p>
+                        <div class="space-y-3">
+                            ${['Musculation', 'Cross-training', 'Cours collectifs', 'Coaching personnel', 'Cardio / Endurance', 'Autre'].map(option => `
+                                <button onclick="toggleActivity('${option}')" class="w-full p-4 rounded-xl text-left font-semibold transition-all transform hover:scale-105 ${state.formData.activites.includes(option) ? 'bg-gradient-to-r from-red-600 to-red-800 text-white shadow-lg' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">
+                                    <span class="mr-2">${state.formData.activites.includes(option) ? '✓' : '○'}</span>
+                                    ${option}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (step === 3) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">
+                            🧼 Comment évaluez-vous la propreté et l'entretien ?
+                        </h3>
+                        <p class="text-gray-500 text-center text-sm mb-6">1 = Insatisfaisant / 5 = Excellent</p>
+                        ${renderRatingScale(state.formData.proprete, 'proprete', true)}
+                    </div>
+                `;
+            } else if (step === 4) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">
+                            👋 Comment évaluez-vous l'accueil et la disponibilité de l'équipe ?
+                        </h3>
+                        <p class="text-gray-500 text-center text-sm mb-6">1 = Insatisfaisant / 5 = Excellent</p>
+                        ${renderRatingScale(state.formData.accueil, 'accueil', true)}
+                    </div>
+                `;
+            } else if (step === 5) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">
+                            🏋️‍♂️ Comment évaluez-vous la qualité du matériel ?
+                        </h3>
+                        <p class="text-gray-500 text-center text-sm mb-6">1 = Insuffisant / 5 = Excellent</p>
+                        ${renderRatingScale(state.formData.materiel, 'materiel', true)}
+                    </div>
+                `;
+            } else if (step === 6) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">
+                            🎯 Que pensez-vous de la variété des activités proposées ?
+                        </h3>
+                        <p class="text-gray-500 text-center text-sm mb-6">1 = Peu variée / 5 = Très variée</p>
+                        ${renderRatingScale(state.formData.variete, 'variete', true)}
+                    </div>
+                `;
+            } else if (step === 7) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">
+                            ❤️ Qu'appréciez-vous le plus à Natif Body ?
+                        </h3>
+                        <p class="text-gray-500 text-center text-sm mb-4">(Optionnel)</p>
+                        <textarea id="appreciation" placeholder="L'ambiance, les coachs, les équipements..." class="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-red-600 focus:outline-none min-h-32 resize-none">${state.formData.appreciation}</textarea>
+                    </div>
+                `;
+                setTimeout(() => {
+                    document.getElementById('appreciation').addEventListener('input', (e) => {
+                        state.formData.appreciation = e.target.value;
+                    });
+                }, 0);
+            } else if (step === 8) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">
+                            💡 Que pourrions-nous améliorer selon vous ?
+                        </h3>
+                        <p class="text-gray-500 text-center text-sm mb-4">(Optionnel)</p>
+                        <textarea id="amelioration" placeholder="Vos suggestions sont les bienvenues" class="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-red-600 focus:outline-none min-h-32 resize-none">${state.formData.amelioration}</textarea>
+                    </div>
+                `;
+                setTimeout(() => {
+                    document.getElementById('amelioration').addEventListener('input', (e) => {
+                        state.formData.amelioration = e.target.value;
+                    });
+                }, 0);
+            } else if (step === 9) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">
+                            🌟 Recommanderiez-vous Natif Body à un proche ?
+                        </h3>
+                        <p class="text-gray-500 text-center text-sm mb-6">0 = Pas du tout / 10 = Absolument</p>
+                        ${renderNPSScale(state.formData.recommandation)}
+                        ${state.formData.recommandation >= 9 ? '<p class="text-center text-green-600 font-semibold mt-4 animate-bounce">Merci pour votre confiance ! 🔥</p>' : ''}
+                    </div>
+                `;
+            } else if (step === 10) {
+                content.innerHTML = `
+                    <div class="animate-fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">
+                            👤 Souhaitez-vous rester anonyme ou laisser vos coordonnées ?
+                        </h3>
+                        <div class="space-y-3 mb-6">
+                            <button onclick="updateFormData('identite', 'anonyme')" class="w-full p-4 rounded-xl text-left font-semibold transition-all transform hover:scale-105 ${state.formData.identite === 'anonyme' ? 'bg-gradient-to-r from-red-600 to-red-800 text-white shadow-lg' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">
+                                🔒 Rester anonyme
+                            </button>
+                            <button onclick="updateFormData('identite', 'coordonnees')" class="w-full p-4 rounded-xl text-left font-semibold transition-all transform hover:scale-105 ${state.formData.identite === 'coordonnees' ? 'bg-gradient-to-r from-red-600 to-red-800 text-white shadow-lg' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">
+                                📧 Laisser mes coordonnées
+                            </button>
+                        </div>
+                        ${state.formData.identite === 'coordonnees' ? `
+                            <div class="space-y-4 animate-fade-in" id="contact-form">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <input type="text" id="nom" value="${state.formData.nom}" placeholder="Nom *" class="w-full p-3 border-2 border-gray-200 rounded-xl focus:border-red-600 focus:outline-none">
+                                    <input type="text" id="prenom" value="${state.formData.prenom}" placeholder="Prénom *" class="w-full p-3 border-2 border-gray-200 rounded-xl focus:border-red-600 focus:outline-none">
+                                </div>
+                                <input type="email" id="email" value="${state.formData.email}" placeholder="Email *" class="w-full p-3 border-2 border-gray-200 rounded-xl focus:border-red-600 focus:outline-none">
+                                <input type="tel" id="telephone" value="${state.formData.telephone}" placeholder="Téléphone (optionnel)" class="w-full p-3 border-2 border-gray-200 rounded-xl focus:border-red-600 focus:outline-none">
+                                <p class="text-sm text-gray-500 text-center">* Champs obligatoires</p>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                
+                if (state.formData.identite === 'coordonnees') {
+                    setTimeout(() => {
+                        document.getElementById('nom').addEventListener('input', (e) => {
+                            state.formData.nom = e.target.value;
+                        });
+                        document.getElementById('prenom').addEventListener('input', (e) => {
+                            state.formData.prenom = e.target.value;
+                        });
+                        document.getElementById('email').addEventListener('input', (e) => {
+                            state.formData.email = e.target.value;
+                        });
+                        document.getElementById('telephone').addEventListener('input', (e) => {
+                            state.formData.telephone = e.target.value;
+                        });
+                    }, 0);
+                }
+            }
+        }
+
+        function renderRatingScale(value, field, emoji = false) {
+            let html = '<div class="flex gap-2 justify-center my-6">';
+            for (let i = 1; i <= 5; i++) {
+                const isSelected = value >= i;
+                html += `
+                    <button onclick="updateFormData('${field}', ${i})" class="w-12 h-12 rounded-lg font-bold text-lg transition-all transform hover:scale-110 ${isSelected ? 'bg-gradient-to-br from-red-600 to-red-800 text-white shadow-lg' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}">
+                        ${emoji && i === 5 ? '🔥' : i}
+                    </button>
+                `;
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function renderNPSScale(value) {
+            let html = '<div class="flex flex-wrap gap-2 justify-center my-6">';
+            for (let i = 0; i <= 10; i++) {
+                const isSelected = value === i;
+                let colorClass = 'bg-gray-200 text-gray-600';
+                if (isSelected) {
+                    if (i >= 9) colorClass = 'bg-green-500 text-white';
+                    else if (i >= 7) colorClass = 'bg-yellow-500 text-white';
+                    else colorClass = 'bg-red-500 text-white';
+                }
+                html += `
+                    <button onclick="updateFormData('recommandation', ${i})" class="w-10 h-10 rounded-lg font-bold transition-all transform hover:scale-110 ${colorClass} ${isSelected ? 'shadow-lg ring-4 ring-opacity-50' : 'hover:bg-gray-300'}">
+                        ${i}
+                    </button>
+                `;
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function renderNavigation() {
+            const nav = document.getElementById('navigation');
+            const isProceedable = canProceed();
+            let html = '';
+
+            if (state.step > 0) {
+                html += `
+                    <button onclick="prevStep()" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-xl font-semibold hover:bg-gray-300 transition">
+                        ← Retour
+                    </button>
+                `;
+            }
+
+            if (state.step < totalSteps - 1) {
+                html += `
+                    <div class="flex-1">
+                        <button onclick="nextStep()" ${!isProceedable ? 'disabled' : ''} class="w-full px-6 py-3 bg-gradient-to-r from-red-600 to-red-800 text-white rounded-xl font-semibold hover:shadow-lg transition transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
+                            Suivant →
+                        </button>
+                        ${!isProceedable ? '<p class="text-sm text-red-600 text-center mt-2">⚠️ Veuillez répondre à cette question</p>' : ''}
+                    </div>
+                `;
+            }
+
+            if (state.step === totalSteps - 1) {
+                html += `
+                    <div class="flex-1">
+                        <button onclick="handleSubmit()" ${state.isSubmitting || !isProceedable ? 'disabled' : ''} class="w-full px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-semibold hover:shadow-lg transition transform hover:scale-105 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                            ${state.isSubmitting ? 'Envoi en cours...' : '📤 Envoyer 🚀'}
+                        </button>
+                        ${!isProceedable && !state.isSubmitting ? `<p class="text-sm text-red-600 text-center mt-2">⚠️ ${state.formData.identite === 'coordonnees' ? 'Veuillez remplir tous les champs obligatoires' : 'Veuillez choisir une option'}</p>` : ''}
+                    </div>
+                `;
+            }
+
+            nav.innerHTML = html;
+        }
+
+        // Initial render
+        render();
+    </script>
+</body>
+</html>
